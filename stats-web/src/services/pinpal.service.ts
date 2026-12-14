@@ -374,7 +374,7 @@ limit ?`;
     return games.sort((a, b) => {
       const aDate = a.week?.date.getTime() ?? 0;
       const bDate = b.week?.date.getTime() ?? 0;
-      if (aDate == aDate) {
+      if (aDate == bDate) {
         return a.pk - b.pk;
       }
       return aDate - bDate;
@@ -599,9 +599,37 @@ w.date desc
     if (this.sqlDB) {
       this.sqlDB.close();
     }
-    this.sqlDB = new this.SQL!.Database(data);
+    // sql.js can write into the array it is given, so hand it a copy to keep
+    // the stored backup as uploaded
+    this.sqlDB = new this.SQL!.Database(data.slice());
+    this.normalizeAndroidSchema();
     this.loaded = true;
     this.status = 'Loaded existing database';
+  }
+
+  // Android backups use `_id` for primary keys and milliseconds for dates.
+  // Convert them to the iPhone layout so every query works on both.
+  private normalizeAndroidSchema() {
+    const db = this.sqlDB!;
+    const [weekInfo] = db.exec('PRAGMA table_info(week)');
+    const isAndroid = weekInfo?.values.some((column) => column[1] === '_id');
+    if (!isAndroid) {
+      return;
+    }
+
+    const tables = [
+      'ball',
+      'house',
+      'pattern',
+      'league',
+      'week',
+      'game',
+      'frame',
+    ];
+    for (const table of tables) {
+      db.run(`ALTER TABLE ${table} RENAME COLUMN _id TO pk`);
+    }
+    db.run('UPDATE week SET date = date / 1000.0');
   }
 
   async importDatabase(file: File): Promise<void> {

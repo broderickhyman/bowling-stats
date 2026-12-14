@@ -120,3 +120,4 @@ Multi-stage Dockerfile:
 - Frame flags: `& 1` = valid frame, `& 2` = second ball thrown, `& 4` = clean game
 - Pin encoding uses 10 bits for pins 1-10
 - Dates in PinPal DB are Unix timestamps (seconds), convert with `new Date(timestamp * 1000)`
+- Both iPhone and Android backups are supported. Android uses `_id` instead of `pk` and stores `week.date` in milliseconds; `normalizeAndroidSchema()` converts it in memory on load, so write queries against the iPhone layout (`pk`, seconds)
