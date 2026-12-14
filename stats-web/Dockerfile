@@ -13,7 +13,7 @@ WORKDIR /app
 RUN corepack enable pnpm
 
 # Copy package-related files first to leverage Docker's caching mechanism
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 
 # Install project dependencies using pnpm
 RUN pnpm install
